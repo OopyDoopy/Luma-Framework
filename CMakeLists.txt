@@ -101,8 +101,8 @@ endfunction()
 function(features target project_file)
   file(READ "${project_file}" xml)
   luma_read_features("${target}" "${xml}")
-  # The SR and NVAPI headers go only to the targets that use them, as in "Luma.Features.props": the SR headers
-  # enable themselves when they find their SDK ("__has_include"), which then needs libraries the target doesn't link.
+  # The SDK headers go only to the targets that use them, as in "Luma.Features.props": "DLSS.h" and "FSR.h" enable
+  # themselves when they find their SDK.
   target_include_directories(${target} PRIVATE "${core}" "${ext}/DKUtil/include" "${ext}/WDK/include" "${ext}/WDK/includes" "${ext}/WDK" "${ext}/DKUtil" "${imgui}" "${fonts}")
   target_link_libraries(${target} PRIVATE d3d11 dxgi d3d12 dxguid d3dcompiler user32 gdi32 shell32 ole32 oleaut32 uuid advapi32 winmm version shlwapi)
   if(use_SafetyHook)
@@ -237,7 +237,8 @@ foreach(main IN LISTS mains)
   if(name STREQUAL "Prey")
     target_compile_definitions(${target} PRIVATE DKU_SLIM DKU_MAX_REFLECTION_ENUM=4)
     set(prey_vcpkg "")
-    foreach(triplet x64-windows x64-windows-static-md)
+    # One folder per triplet, as Visual Studio's vcpkg integration lays them out, or vcpkg's default for a single triplet
+    foreach(triplet x64-windows/x64-windows x64-windows-static-md/x64-windows-static-md x64-windows x64-windows-static-md)
       if(IS_DIRECTORY "${dir}/vcpkg_installed/${triplet}/include")
         set(prey_vcpkg "${dir}/vcpkg_installed/${triplet}")
         break()

@@ -146,22 +146,15 @@ stage_shaders() {
 	[ -d "$source" ] || return 0
 	echo "Staging shaders: $mount"
 	# Enumerate with find -prune so excluded directories are never entered. Names match in any case, as on Windows.
-	set -- . -type d \( -name '[Uu][Nn][Uu][Ss][Ee][Dd]' -o -name '[Dd][Ee][Vv]' -o -name '[Ss][Aa][Mm][Pp][Ll][Ee]' \) -prune
-	if [ "$mount" = "$project" ]; then set -- "$@" -o -type d -name '[Dd][Uu][Mm][Pp]*' -prune; fi
-	if [ "$mount" = Global ] && ! $use_fast_noise; then set -- "$@" -o -type d -path './[Tt][Ee][Xx][Tt][Uu][Rr][Ee][Ss]' -prune; fi
-	(cd "$source" && find "$@" -o -type f -print) | while IFS= read -r file; do
-		file=${file#./}
-		case $file in
-		# Exclude compiled dumps even when they sit inside a texture directory.
-		*.[Cc][Ss][Oo]) continue ;;
-		# ".h" too, as some shaders include headers (e.g. Deus Ex Mankind Divided's "shared.h")
-		*.[Hh][Ll][Ss][Ll] | *.[Hh][Ll][Ss][Ll][Ii] | *.[Hh] | *.[Rr][Ee][Cc][Ii][Pp][Ee].[Yy][Mm][Ll]) ;;
-		[Tt][Ee][Xx][Tt][Uu][Rr][Ee][Ss]/* | */[Tt][Ee][Xx][Tt][Uu][Rr][Ee][Ss]/*) ;;
-		*) continue ;;
-		esac
-		destination=$staging/Luma/$mount/$file
-		mkdir -p "${destination%/*}"
-		cp "$source/$file" "$destination"
+	set -- -type d \( -iname unused -o -iname dev -o -iname sample \) -prune
+	if [ "$mount" = "$project" ]; then set -- "$@" -o -type d -iname 'dump*' -prune; fi
+	if [ "$mount" = Global ] && ! $use_fast_noise; then set -- "$@" -o -type d -ipath ./textures -prune; fi
+	# Exclude compiled dumps (.cso) even when they sit inside a texture directory.
+	# ".h" too, as some shaders include headers (e.g. Deus Ex Mankind Divided's "shared.h")
+	(cd "$source" && find . "$@" -o -type f ! -iname '*.cso' \( -iname '*.hlsl' -o -iname '*.hlsli' -o -iname '*.h' \
+		-o -iname '*.recipe.yml' -o -ipath '*/textures/*' \) -print) | while IFS= read -r file; do
+		mkdir -p "$staging/Luma/$mount/${file%/*}"
+		cp "$source/$file" "$staging/Luma/$mount/$file"
 	done
 }
 # Only the three package mounts. Never enumerate other games or descend into this game's Dump directories.

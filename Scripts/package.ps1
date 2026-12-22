@@ -10,6 +10,7 @@
     project opts in via UseLumaFastNoise, plus the runtime DLLs the project
     needs (d3dcompiler_47.dll, NGX DLSS and the FidelityFX DX12 dlls for FSR 4
     when opted in).
+    package.sh is its counterpart for other systems: keep the two in sync.
 
 .EXAMPLE
     .\scripts\package.ps1 -Project "Final Fantasy XV" -Config "Development-Release" -Platform "x64"

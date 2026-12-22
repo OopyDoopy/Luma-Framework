@@ -20,6 +20,25 @@ Luma also acts as a graphics analyzer, having deep debugging capabilities (captu
 - The code hot spots are in core.hpp and each game's main.cpp files.
 - Luma uses the game project for developing and shipping mods. Simply toggle between DEVELOPMENT, TEST and PUBLISHING configurations to enable their respective features. They automatically spread to shaders on the next load/compile. Both Development-Release and Development-Debug builds should have debug symbols (and thus allow break points), however "Debug" builds have optimizations disabled and more logs, so they are exponentially slower and should only be used if debugging is required (VS might default to them, so change it manually).
 
+# Building on Linux
+CMake builds the same Windows DLLs on Linux, to run under Proton. Visual Studio isn't needed.
+- Install clang, lld and LLVM 22 or newer (what the C++ library of MSVC 14.52 needs, later ones may need more), CMake 3.26 or newer, Ninja and [xwin](https://github.com/Jake-Shadle/xwin).
+- Get the submodules with "git submodule update --init --recursive".
+- Download the MSVC libraries and the Windows SDK. xwin asks you to accept Microsoft's license first.
+```sh
+xwin --include-atl --manifest-version 18 --arch x86_64,x86 --cache-dir ~/.cache/xwin splat --include-debug-libs --use-winsysroot-style --preserve-ms-arch-notation --output ~/.local/share/xwin/vs18
+export LUMA_WINSYSROOT=~/.local/share/xwin/vs18
+```
+- (Prey and the Luma 2 games that use DXP only) Install the game's dependencies with [vcpkg](https://github.com/microsoft/vcpkg), in the folder of its "vcpkg.json". For Win32, use "x86-windows" in both places.
+```sh
+vcpkg install --triplet x64-windows --overlay-triplets=<repository>/CMake/Triplets --x-install-root=vcpkg_installed/x64-windows
+```
+- Build a mod and package it. The zip goes to "Binaries/x64-Development-Release". "cmake --list-presets" shows the other configurations. Luma 2 mods don't have a package target yet, build e.g. "luma2_Final_Fantasy_XV".
+```sh
+cmake --preset linux-x64-development-release
+cmake --build --preset linux-x64-development-release --target luma_package_Thumper
+```
+
 # Adding a new game mod
 - Add the template file from the ".\Templates\VisualStudio" folder to (e.g.) "%USERPROFILE%\Documents\Visual Studio 18\Templates\ProjectTemplates\Visual C++" (or "Visual Studio 2022" for VS 2022).
 - Add a new project to the solution and select the Luma Template project, add it under ".\Source\Games". You can name it with the full game name, including spaces etc. You can manually check out the Template project that is already in the Luma solution for more information.

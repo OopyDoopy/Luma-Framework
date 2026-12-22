@@ -1,10 +1,7 @@
 # Cross-compiles Luma for Windows from a non-Windows host (e.g. Linux) with LLVM's MSVC-compatible tools:
-# clang-cl, lld-link, llvm-lib, llvm-rc and llvm-mt. They need the MSVC CRT/STL and the Windows SDK in clang's
-# /winsysroot layout, which xwin (https://github.com/Jake-Shadle/xwin) produces from Microsoft's packages:
-#   xwin --accept-license --include-atl --manifest-version 18 --arch x86_64,x86 splat --include-debug-libs \
-#        --use-winsysroot-style --preserve-ms-arch-notation --output ~/.local/share/xwin/vs18
-# Then configure with a "linux-*" preset, or pass -DCMAKE_TOOLCHAIN_FILE=<this file> -DLUMA_WINSYSROOT=<dir>.
-# LUMA_TARGET_ARCH picks x64 (default) or x86. The LUMA_WINSYSROOT environment variable works too.
+# clang-cl, lld-link, llvm-lib, llvm-rc and llvm-mt. LUMA_WINSYSROOT (a CMake or an environment variable) is the folder
+# with the MSVC CRT/STL and the Windows SDK, in clang's /winsysroot layout. LUMA_TARGET_ARCH picks x64 (default) or x86.
+# "Building on Linux" in ReadMe.md has the setup.
 # Where a distro versions the LLVM tools' names (e.g. Debian), put LLVM's bin directory first in PATH.
 
 set(CMAKE_SYSTEM_NAME Windows)
@@ -49,7 +46,7 @@ foreach(kind EXE SHARED MODULE)
   set(CMAKE_${kind}_LINKER_FLAGS_INIT "/winsysroot:\"${LUMA_WINSYSROOT}\"")
 endforeach()
 
-# llvm-rc preprocesses with clang, which doesn't take /winsysroot here: give it the SDK headers (e.g. <winres.h>).
+# llvm-rc doesn't take /winsysroot: give it the SDK headers (e.g. <winres.h>).
 file(GLOB luma_sdk_includes "${LUMA_WINSYSROOT}/Windows Kits/10/Include/*")
 list(SORT luma_sdk_includes COMPARE NATURAL ORDER DESCENDING)
 list(GET luma_sdk_includes 0 luma_sdk_include)
