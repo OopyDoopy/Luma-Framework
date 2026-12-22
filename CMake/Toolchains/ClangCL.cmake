@@ -1,7 +1,9 @@
 # Cross-compiles Luma for Windows from a non-Windows host (e.g. Linux) with LLVM's MSVC-compatible tools:
-# clang-cl, lld-link, llvm-lib, llvm-rc and llvm-mt. LUMA_WINSYSROOT (a CMake or an environment variable) is the folder
-# with the MSVC CRT/STL and the Windows SDK, in clang's /winsysroot layout. LUMA_TARGET_ARCH picks x64 (default) or x86.
-# "Building on Linux" in ReadMe.md has the setup.
+# clang-cl, lld-link, llvm-lib, llvm-rc and llvm-mt. "Building on Linux" in ReadMe.md has the setup.
+#
+# LUMA_WINSYSROOT (a CMake or an environment variable) is the folder with the MSVC libraries and the Windows SDK, in
+# clang's /winsysroot layout. LUMA_TARGET_ARCH picks x64 (default) or x86.
+#
 # Where a distro versions the LLVM tools' names (e.g. Debian), put LLVM's bin directory first in PATH.
 
 set(CMAKE_SYSTEM_NAME Windows)
@@ -26,8 +28,11 @@ endif()
 if(NOT LUMA_WINSYSROOT AND DEFINED ENV{LUMA_WINSYSROOT})
   set(LUMA_WINSYSROOT "$ENV{LUMA_WINSYSROOT}")
 endif()
-if(NOT LUMA_WINSYSROOT OR NOT IS_DIRECTORY "${LUMA_WINSYSROOT}/VC/Tools/MSVC" OR NOT IS_DIRECTORY "${LUMA_WINSYSROOT}/Windows Kits/10")
-  message(FATAL_ERROR "LUMA_WINSYSROOT must point to an MSVC + Windows SDK sysroot in the /winsysroot layout (see ${CMAKE_CURRENT_LIST_FILE})")
+if(NOT LUMA_WINSYSROOT)
+  set(LUMA_WINSYSROOT "$ENV{HOME}/.local/share/xwin/vs18")
+endif()
+if(NOT IS_DIRECTORY "${LUMA_WINSYSROOT}/VC/Tools/MSVC" OR NOT IS_DIRECTORY "${LUMA_WINSYSROOT}/Windows Kits/10")
+  message(FATAL_ERROR "No MSVC libraries and Windows SDK in \"${LUMA_WINSYSROOT}\" (see \"Building on Linux\" in ReadMe.md)")
 endif()
 set(LUMA_WINSYSROOT "${LUMA_WINSYSROOT}" CACHE PATH "MSVC + Windows SDK sysroot in the /winsysroot layout")
 
@@ -40,8 +45,9 @@ find_program(CMAKE_MT NAMES llvm-mt REQUIRED)
 set(CMAKE_C_COMPILER_TARGET ${luma_triple})
 set(CMAKE_CXX_COMPILER_TARGET ${luma_triple})
 
-set(CMAKE_C_FLAGS_INIT "/winsysroot \"${LUMA_WINSYSROOT}\"")
-set(CMAKE_CXX_FLAGS_INIT "/winsysroot \"${LUMA_WINSYSROOT}\"")
+# clang-cl ignores some of the MSVC flags in the CMakeLists (e.g. /MP), and would warn about each one for every file.
+set(CMAKE_C_FLAGS_INIT "/winsysroot \"${LUMA_WINSYSROOT}\" -Wno-unused-command-line-argument")
+set(CMAKE_CXX_FLAGS_INIT "${CMAKE_C_FLAGS_INIT}")
 foreach(kind EXE SHARED MODULE)
   set(CMAKE_${kind}_LINKER_FLAGS_INIT "/winsysroot:\"${LUMA_WINSYSROOT}\"")
 endforeach()

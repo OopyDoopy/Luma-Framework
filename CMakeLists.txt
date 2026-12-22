@@ -51,11 +51,8 @@ add_compile_definitions(_WINDOWS UNICODE _UNICODE "SOLUTION_DIR=\"${CMAKE_SOURCE
 if(CMAKE_SIZEOF_VOID_P EQUAL 4)
   add_compile_definitions(WIN32)
 endif()
-# MSVC only: clang-cl ignores /Zc:preprocessor and /MP, with a warning for every file
-add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/std:c++latest> $<$<COMPILE_LANGUAGE:C>:/std:clatest> /utf-8 $<$<CXX_COMPILER_ID:MSVC>:/Zc:preprocessor> /Zc:strictStrings /Zc:threadSafeInit /EHsc $<$<CXX_COMPILER_ID:MSVC>:/MP> $<$<COMPILE_LANGUAGE:CXX>:/bigobj> "$<$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>:/Od;/Ob0;/Zi;/RTC1>" "$<$<OR:$<STREQUAL:$<CONFIG>,Release>,$<STREQUAL:$<CONFIG>,Development-Release>,$<STREQUAL:$<CONFIG>,Test-Release>>:/O2;/Oi;/Ob2;/Zi>" "$<$<STREQUAL:$<CONFIG>,Publishing-Release>:/O2;/Oi;/Ob2>")
-add_link_options("$<$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>:/DEBUG>" "$<$<OR:$<STREQUAL:$<CONFIG>,Release>,$<STREQUAL:$<CONFIG>,Development-Release>,$<STREQUAL:$<CONFIG>,Test-Release>>:/DEBUG;/OPT:REF;/OPT:ICF>" "$<$<STREQUAL:$<CONFIG>,Publishing-Release>:/OPT:REF;/OPT:ICF>")
-# Whole program optimization in Publishing: /GL and /LTCG with MSVC, ThinLTO with clang-cl (which ignores /GL)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_PUBLISHING-RELEASE ON)
+add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/std:c++latest> $<$<COMPILE_LANGUAGE:C>:/std:clatest> /utf-8 /Zc:preprocessor /Zc:strictStrings /Zc:threadSafeInit /EHsc /MP $<$<COMPILE_LANGUAGE:CXX>:/bigobj> "$<$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>:/Od;/Ob0;/Zi;/RTC1>" "$<$<OR:$<STREQUAL:$<CONFIG>,Release>,$<STREQUAL:$<CONFIG>,Development-Release>,$<STREQUAL:$<CONFIG>,Test-Release>>:/O2;/Oi;/Ob2;/Zi>" "$<$<STREQUAL:$<CONFIG>,Publishing-Release>:/O2;/Oi;/Ob2;/GL>")
+add_link_options("$<$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>:/DEBUG>" "$<$<OR:$<STREQUAL:$<CONFIG>,Release>,$<STREQUAL:$<CONFIG>,Development-Release>,$<STREQUAL:$<CONFIG>,Test-Release>>:/DEBUG;/OPT:REF;/OPT:ICF>" "$<$<STREQUAL:$<CONFIG>,Publishing-Release>:/LTCG;/OPT:REF;/OPT:ICF>")
 file(GLOB zydis "${ext}/zydis/src/*.c" "${ext}/zydis/dependencies/zycore/src/*.c" "${ext}/zydis/dependencies/zycore/src/API/*.c")
 add_library(luma_zydis STATIC ${zydis})
 target_include_directories(luma_zydis PUBLIC "${ext}/zydis/include" "${ext}/zydis/dependencies/zycore/include" PRIVATE "${ext}/zydis/src")
@@ -101,8 +98,7 @@ endfunction()
 function(features target project_file)
   file(READ "${project_file}" xml)
   luma_read_features("${target}" "${xml}")
-  # The SDK headers go only to the targets that use them, as in "Luma.Features.props": "DLSS.h" and "FSR.h" enable
-  # themselves when they find their SDK.
+  # Each SDK's folder is added below, only when it's used: DLSS.h and FSR.h enable themselves when they find it
   target_include_directories(${target} PRIVATE "${core}" "${ext}/DKUtil/include" "${ext}/WDK/include" "${ext}/WDK/includes" "${ext}/WDK" "${ext}/DKUtil" "${imgui}" "${fonts}")
   target_link_libraries(${target} PRIVATE d3d11 dxgi d3d12 dxguid d3dcompiler user32 gdi32 shell32 ole32 oleaut32 uuid advapi32 winmm version shlwapi)
   if(use_SafetyHook)
@@ -197,7 +193,6 @@ foreach(main IN LISTS mains)
   if(NOT xml MATCHES "<ProjectGuid>({[^}]+})</ProjectGuid>")
     continue()
   endif()
-  # Visual Studio writes some GUIDs in lowercase in the vcxproj, but always in uppercase in the sln
   string(TOUPPER "${CMAKE_MATCH_1}" guid)
   string(FIND "${sln}" "${guid}.Development-Release|${LUMA_PLATFORM}.Build.0" found)
   if(found EQUAL -1)
@@ -237,7 +232,7 @@ foreach(main IN LISTS mains)
   if(name STREQUAL "Prey")
     target_compile_definitions(${target} PRIVATE DKU_SLIM DKU_MAX_REFLECTION_ENUM=4)
     set(prey_vcpkg "")
-    # One folder per triplet, as Visual Studio's vcpkg integration lays them out, or vcpkg's default for a single triplet
+    # Visual Studio's vcpkg installs into <triplet>/<triplet>, vcpkg on its own into <triplet>
     foreach(triplet x64-windows/x64-windows x64-windows-static-md/x64-windows-static-md x64-windows x64-windows-static-md)
       if(IS_DIRECTORY "${dir}/vcpkg_installed/${triplet}/include")
         set(prey_vcpkg "${dir}/vcpkg_installed/${triplet}")

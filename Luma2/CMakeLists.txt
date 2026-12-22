@@ -49,11 +49,8 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   else()
     message(FATAL_ERROR "Unsupported architecture")
   endif()
-  # MSVC only: clang-cl ignores /Zc:preprocessor and /MP, with a warning for every file
-  add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/std:c++latest> $<$<COMPILE_LANGUAGE:C>:/std:clatest> /utf-8 $<$<CXX_COMPILER_ID:MSVC>:/Zc:preprocessor> /Zc:strictStrings /Zc:threadSafeInit /EHsc $<$<CXX_COMPILER_ID:MSVC>:/MP> $<$<COMPILE_LANGUAGE:CXX>:/bigobj> "$<$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>:/Od;/Ob0;/Zi;/RTC1>" "$<$<OR:$<STREQUAL:$<CONFIG>,Release>,$<STREQUAL:$<CONFIG>,Development-Release>,$<STREQUAL:$<CONFIG>,Test-Release>>:/O2;/Oi;/Ob2;/Zi>" "$<$<STREQUAL:$<CONFIG>,Publishing-Release>:/O2;/Oi;/Ob2>")
-  add_link_options("$<$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>:/DEBUG>" "$<$<OR:$<STREQUAL:$<CONFIG>,Release>,$<STREQUAL:$<CONFIG>,Development-Release>,$<STREQUAL:$<CONFIG>,Test-Release>>:/DEBUG;/OPT:REF;/OPT:ICF>" "$<$<STREQUAL:$<CONFIG>,Publishing-Release>:/OPT:REF;/OPT:ICF>")
-  # Whole program optimization in Publishing: /GL and /LTCG with MSVC, ThinLTO with clang-cl (which ignores /GL)
-  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_PUBLISHING-RELEASE ON)
+  add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/std:c++latest> $<$<COMPILE_LANGUAGE:C>:/std:clatest> /utf-8 /Zc:preprocessor /Zc:strictStrings /Zc:threadSafeInit /EHsc /MP $<$<COMPILE_LANGUAGE:CXX>:/bigobj> "$<$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>:/Od;/Ob0;/Zi;/RTC1>" "$<$<OR:$<STREQUAL:$<CONFIG>,Release>,$<STREQUAL:$<CONFIG>,Development-Release>,$<STREQUAL:$<CONFIG>,Test-Release>>:/O2;/Oi;/Ob2;/Zi>" "$<$<STREQUAL:$<CONFIG>,Publishing-Release>:/O2;/Oi;/Ob2;/GL>")
+  add_link_options("$<$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>:/DEBUG>" "$<$<OR:$<STREQUAL:$<CONFIG>,Release>,$<STREQUAL:$<CONFIG>,Development-Release>,$<STREQUAL:$<CONFIG>,Test-Release>>:/DEBUG;/OPT:REF;/OPT:ICF>" "$<$<STREQUAL:$<CONFIG>,Publishing-Release>:/LTCG;/OPT:REF;/OPT:ICF>")
 endif()
 
 set(LUMA2_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -161,7 +158,7 @@ function(luma2_setup_target target name project_file is_exe)
   endif()
   target_include_directories(${target} PRIVATE "${LUMA2_CORE}" "${LUMA2_ROOT}/Resources/Global/Shaders" "${LUMA2_ROOT}/../Source/Shared" "${LUMA2_EXTERNAL_DIR}/glaze/include" "${LUMA2_EXTERNAL_DIR}/concurrentqueue" "${LUMA2_EXTERNAL_DIR}/Vulkan/include" "${LUMA2_EXTERNAL_DIR}/Vulkan" "${LUMA2_FONTS}")
   target_compile_definitions(${target} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE ZYDIS_STATIC_BUILD ZYCORE_STATIC_BUILD glz=luma_glz "LUMA_PROJECT_NAME=\"${name}\"" "$<$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>:_DEBUG>" "$<$<OR:$<STREQUAL:$<CONFIG>,Development-Debug>,$<STREQUAL:$<CONFIG>,Development-Release>>:DEVELOPMENT=1>" "$<$<OR:$<STREQUAL:$<CONFIG>,Development-Debug>,$<STREQUAL:$<CONFIG>,Development-Release>>:LUMA_RESOURCES_DIR=LR\"(${LUMA2_ROOT}/Resources/)\">" "$<$<STREQUAL:$<CONFIG>,Test-Release>:TEST=1>" "$<$<NOT:$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>>:NDEBUG>")
-  target_compile_options(${target} PRIVATE /W4 "$<$<CXX_COMPILER_ID:MSVC>:/external:anglebrackets>" /external:W0)
+  target_compile_options(${target} PRIVATE /W4 /external:anglebrackets /external:W0)
   target_precompile_headers(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${LUMA2_CORE}/Pch.hpp>")
   # CMake emits an invalid $<CONFIG:...> expression for hyphenated configuration
   # names when generating PCH rules. Keep these configurations buildable.
@@ -216,7 +213,7 @@ function(luma2_setup_target target name project_file is_exe)
     else()
       set(dxp_arch x86)
     endif()
-    # One folder per triplet, as Visual Studio's vcpkg integration lays them out, or vcpkg's default for a single triplet
+    # Visual Studio's vcpkg installs into <triplet>/<triplet>, vcpkg on its own into <triplet>
     file(GLOB dxp_libs "${project_dir}/vcpkg_installed/${dxp_arch}-*/${dxp_arch}-*/lib/dxpatcher.lib" "${project_dir}/vcpkg_installed/${dxp_arch}-*/lib/dxpatcher.lib")
     if(dxp_libs)
       list(GET dxp_libs 0 dxp_lib)

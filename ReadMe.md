@@ -21,22 +21,35 @@ Luma also acts as a graphics analyzer, having deep debugging capabilities (captu
 - Luma uses the game project for developing and shipping mods. Simply toggle between DEVELOPMENT, TEST and PUBLISHING configurations to enable their respective features. They automatically spread to shaders on the next load/compile. Both Development-Release and Development-Debug builds should have debug symbols (and thus allow break points), however "Debug" builds have optimizations disabled and more logs, so they are exponentially slower and should only be used if debugging is required (VS might default to them, so change it manually).
 
 # Building on Linux
-CMake builds the same Windows DLLs on Linux, to run under Proton. Visual Studio isn't needed.
-- Install clang, lld and LLVM 22 or newer (what the C++ library of MSVC 14.52 needs, later ones may need more), CMake 3.26 or newer, Ninja and [xwin](https://github.com/Jake-Shadle/xwin).
-- Get the submodules with "git submodule update --init --recursive".
-- Download the MSVC libraries and the Windows SDK. xwin asks you to accept Microsoft's license first.
+You can build the mods on Linux too, without Visual Studio. You get the same Windows DLLs, and the games load them through Proton.
+
+If you know "./configure && make", it's the same idea: the first "cmake" command prepares the build, the second one builds.
+
+**1. Install the tools.** From your package manager: git, clang, lld and LLVM (22 or newer), CMake (3.26 or newer) and Ninja. You also need [xwin](https://github.com/Jake-Shadle/xwin), which downloads the libraries Visual Studio would normally bring.
+
+**2. Set up, only once.** Run this in the repository folder. xwin asks you to accept Microsoft's license.
 ```sh
+git submodule update --init --recursive
 xwin --include-atl --manifest-version 18 --arch x86_64,x86 --cache-dir ~/.cache/xwin splat --include-debug-libs --use-winsysroot-style --preserve-ms-arch-notation --output ~/.local/share/xwin/vs18
-export LUMA_WINSYSROOT=~/.local/share/xwin/vs18
 ```
-- (Prey and the Luma 2 games that use DXP only) Install the game's dependencies with [vcpkg](https://github.com/microsoft/vcpkg), in the folder of its "vcpkg.json". For Win32, use "x86-windows" in both places.
-```sh
-vcpkg install --triplet x64-windows --overlay-triplets=<repository>/CMake/Triplets --x-install-root=vcpkg_installed/x64-windows
-```
-- Build a mod and package it. The zip goes to "Binaries/x64-Development-Release". "cmake --list-presets" shows the other configurations. Luma 2 mods don't have a package target yet, build e.g. "luma2_Final_Fantasy_XV".
+
+**3. Build a mod.** This builds the one for the game Thumper, and puts its zip in "Binaries/x64-Development-Release".
 ```sh
 cmake --preset linux-x64-development-release
 cmake --build --preset linux-x64-development-release --target luma_package_Thumper
+```
+
+For another game or configuration, change the two names:
+- "linux-x64-development-release" is the configuration. "cmake --list-presets" lists them all: "win32" is for 32-bit games, "publishing" is for releases.
+- "luma_package_Thumper" is what to build. The names come from the game folders, with "_" for spaces and symbols. This lists them all:
+```sh
+cmake --build --preset linux-x64-development-release --target help
+```
+
+**If CMake says "vcpkg dependencies missing" or "dxpatcher.lib missing" for your game**, it needs extra libraries, which [vcpkg](https://github.com/microsoft/vcpkg) installs. For example for Final Fantasy XV, then repeat step 3:
+```sh
+cd "Luma2/Source/Games/Final Fantasy XV"
+vcpkg install --triplet x64-windows --overlay-triplets=../../../../CMake/Triplets --x-install-root=vcpkg_installed/x64-windows
 ```
 
 # Adding a new game mod
