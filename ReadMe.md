@@ -20,6 +20,39 @@ Luma also acts as a graphics analyzer, having deep debugging capabilities (captu
 - The code hot spots are in core.hpp and each game's main.cpp files.
 - Luma uses the game project for developing and shipping mods. Simply toggle between DEVELOPMENT, TEST and PUBLISHING configurations to enable their respective features. They automatically spread to shaders on the next load/compile. Both Development-Release and Development-Debug builds should have debug symbols (and thus allow break points), however "Debug" builds have optimizations disabled and more logs, so they are exponentially slower and should only be used if debugging is required (VS might default to them, so change it manually).
 
+# Building on Linux
+You can build the mods on Linux too, without Visual Studio. You get the same Windows DLLs, and the games load them through Proton.
+
+If you know "./configure && make", it's the same idea: the first "cmake" command prepares the build, the second one builds.
+
+**1. Install the tools.** From your package manager: git, clang, lld and LLVM (22 or newer), CMake (3.26 or newer) and Ninja. You also need [xwin](https://github.com/Jake-Shadle/xwin), which downloads the libraries Visual Studio would normally bring.
+
+**2. Set up, only once.** Run this in the repository folder. xwin asks you to accept Microsoft's license.
+```sh
+git submodule update --init --recursive
+xwin --include-atl --manifest-version 18 --arch x86_64,x86 --cache-dir ~/.cache/xwin splat --include-debug-libs --use-winsysroot-style --preserve-ms-arch-notation --output ~/.local/share/xwin/vs18
+```
+
+**3. Build a mod.** This builds the one for the game Thumper, and puts its zip in "Binaries/x64-Development-Release".
+```sh
+cmake --preset linux-x64-development-release
+cmake --build --preset linux-x64-development-release --target luma_package_Thumper
+```
+
+For another game or configuration, change the two names:
+- "linux-x64-development-release" is the configuration. "cmake --list-presets" lists them all: "win32" is for 32-bit games, "publishing" is for releases.
+- "luma_package_Thumper" is what to build. The names come from the game folders, with "_" for spaces and symbols. This lists them all:
+```sh
+cmake --build --preset linux-x64-development-release --target help
+```
+
+**If CMake says "vcpkg dependencies missing" or "dxpatcher.lib missing" for your game**, it needs extra libraries, which [vcpkg](https://github.com/microsoft/vcpkg) installs. For example for Final Fantasy XV, then repeat step 3:
+```sh
+cd "Luma2/Source/Games/Final Fantasy XV"
+vcpkg install --triplet x64-windows --overlay-triplets=../../../../CMake/Triplets --x-install-root=vcpkg_installed/x64-windows
+```
+Luma 1.5 mods are in "Source/Games", one folder less deep, so there it's "--overlay-triplets=../../../CMake/Triplets".
+
 # Adding a new game mod
 - Add the template file from the ".\Templates\VisualStudio" folder to (e.g.) "%USERPROFILE%\Documents\Visual Studio 18\Templates\ProjectTemplates\Visual C++" (or "Visual Studio 2022" for VS 2022).
 - Add a new project to the solution and select the Luma Template project, add it under ".\Source\Games". You can name it with the full game name, including spaces etc. You can manually check out the Template project that is already in the Luma solution for more information.

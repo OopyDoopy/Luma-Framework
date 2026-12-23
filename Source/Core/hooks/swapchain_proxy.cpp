@@ -60,6 +60,13 @@ bool IsProxied(REFIID riid)
 // Every method forwards to the real swapchain through its vtable, marked as the game's
 class Proxy final : public IDXGISwapChain4
 {
+   template <typename Call>
+   static auto Forward(Call call)
+   {
+      Forwarding forwarding;
+      return call();
+   }
+
 public:
    explicit Proxy(IDXGISwapChain* real) : real(real)
    {
@@ -426,13 +433,6 @@ private:
    void* inner_present1 = nullptr;
    void* next_present = nullptr; // What the outer Present calls: a tool's function, or the proxy's own
    void* next_present1 = nullptr;
-
-   template <typename Call>
-   static auto Forward(Call call)
-   {
-      Forwarding forwarding;
-      return call();
-   }
 
    std::atomic<ULONG> references = 1;
    IDXGISwapChain* real; // Owned
