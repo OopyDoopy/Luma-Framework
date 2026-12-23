@@ -122,7 +122,8 @@
                                  "name":  "linux-x64-publishing-release",
                                  "inherits":  "linux-x64-base",
                                  "cacheVariables":  {
-                                                        "CMAKE_BUILD_TYPE":  "Publishing-Release"
+                                                        "CMAKE_BUILD_TYPE":  "Publishing-Release",
+                                                        "CMAKE_INTERPROCEDURAL_OPTIMIZATION_PUBLISHING-RELEASE":  "ON"
                                                     }
                              },
                              {
