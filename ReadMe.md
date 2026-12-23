@@ -51,6 +51,7 @@ cmake --build --preset linux-x64-development-release --target help
 cd "Luma2/Source/Games/Final Fantasy XV"
 vcpkg install --triplet x64-windows --overlay-triplets=../../../../CMake/Triplets --x-install-root=vcpkg_installed/x64-windows
 ```
+Luma 1.5 mods are in "Source/Games", one folder less deep, so there it's "--overlay-triplets=../../../CMake/Triplets".
 
 # Adding a new game mod
 - Add the template file from the ".\Templates\VisualStudio" folder to (e.g.) "%USERPROFILE%\Documents\Visual Studio 18\Templates\ProjectTemplates\Visual C++" (or "Visual Studio 2022" for VS 2022).
