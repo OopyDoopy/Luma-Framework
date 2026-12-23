@@ -178,7 +178,7 @@ fi
 
 # Lists a mount's files to package. Excluded directories are never entered, and names match in any case, as on Windows.
 list_shaders() {
-	set -- "$1" -type d \( -iname unused -o -iname dev -o -iname sample \) -prune
+	set -- "$1" -type d \( -iname unused -o -iname dev -o -iname sample -o -iname compiled \) -prune
 
 	if [ "$1" = "$project" ]; then
 		set -- "$@" -o -type d -iname 'dump*' -prune
@@ -189,10 +189,12 @@ list_shaders() {
 
 	# Exclude compiled dumps (.cso) even when they sit inside a texture directory.
 	# ".h" too, as some shaders include headers (e.g. Deus Ex Mankind Divided's "shared.h")
+	# The EULAs are licenses that must ship with the shaders they cover (e.g. Unreal Engine's)
 	cd "$repo/Shaders/$1"
 	shift
 	find . "$@" -o -type f ! -iname '*.cso' \( \
 		-iname '*.hlsl' -o -iname '*.hlsli' -o -iname '*.h' -o -iname '*.recipe.yml' -o -ipath '*/textures/*' \
+		-o -iname '* EULA.txt' -o -iname '* EULA.md' \
 		\) -print
 }
 
@@ -217,6 +219,18 @@ copy_shaders Includes
 if [ "$project" != Global ] && [ "$project" != Includes ]; then
 	copy_shaders "$project"
 fi
+
+# The Decompile button is development-only. The standalone helper is x64 even for Win32 games.
+decompiler="$repo/Shaders/Decompiler"
+case "$config" in
+Development-*)
+	if [ -f "$decompiler/Decompiler-NOTICE.txt" ]; then
+		mkdir "$staging/Luma/Decompiler"
+		cp "$decompiler/cmd_Decompiler.exe" "$decompiler/d3dcompiler_47.dll" "$staging/Luma/Decompiler/"
+		cp "$decompiler/Decompiler-NOTICE.txt" "$decompiler/AUTHORS.txt" "$decompiler/LICENSE.GPL.txt" "$staging/Luma/Decompiler/"
+	fi
+	;;
+esac
 
 # Runtime DLLs (dxcompiler.dll is intentionally not shipped: Luma only uses the
 #    SM5 recipe path, which is native — DXC/DXIL is only needed once SM6 is used)
