@@ -158,7 +158,7 @@ function(luma2_setup_target target name project_file is_exe)
   endif()
   target_include_directories(${target} PRIVATE "${LUMA2_CORE}" "${LUMA2_ROOT}/Resources/Global/Shaders" "${LUMA2_ROOT}/../Source/Shared" "${LUMA2_EXTERNAL_DIR}/glaze/include" "${LUMA2_EXTERNAL_DIR}/concurrentqueue" "${LUMA2_EXTERNAL_DIR}/Vulkan/include" "${LUMA2_EXTERNAL_DIR}/Vulkan" "${LUMA2_FONTS}")
   target_compile_definitions(${target} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE ZYDIS_STATIC_BUILD ZYCORE_STATIC_BUILD glz=luma_glz "LUMA_PROJECT_NAME=\"${name}\"" "$<$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>:_DEBUG>" "$<$<OR:$<STREQUAL:$<CONFIG>,Development-Debug>,$<STREQUAL:$<CONFIG>,Development-Release>>:DEVELOPMENT=1>" "$<$<OR:$<STREQUAL:$<CONFIG>,Development-Debug>,$<STREQUAL:$<CONFIG>,Development-Release>>:LUMA_RESOURCES_DIR=LR\"(${LUMA2_ROOT}/Resources/)\">" "$<$<STREQUAL:$<CONFIG>,Test-Release>:TEST=1>" "$<$<NOT:$<OR:$<STREQUAL:$<CONFIG>,Debug>,$<STREQUAL:$<CONFIG>,Development-Debug>>>:NDEBUG>")
-  target_compile_options(${target} PRIVATE /W4 /external:anglebrackets /external:W0)
+  target_compile_options(${target} PRIVATE /W4 $<$<CXX_COMPILER_ID:Clang>:-Wno-missing-field-initializers> /external:anglebrackets /external:W0)
   target_precompile_headers(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${LUMA2_CORE}/Pch.hpp>")
   # CMake emits an invalid $<CONFIG:...> expression for hyphenated configuration
   # names when generating PCH rules. Keep these configurations buildable.
